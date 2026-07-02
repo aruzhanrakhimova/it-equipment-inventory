@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Инвентаризация оборудования — ИТ-отдел</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__title">
+    <span class="topbar__logo">▣</span>
+    <div>
+      <h1>Инвентаризация оборудования</h1>
+      <p>ИТ-отдел · база данных SQLite (хранится в этом браузере)</p>
+    </div>
+  </div>
+  <div class="topbar__actions">
+    <button id="btnExport" class="btn btn--ghost" title="Скачать файл базы данных .sqlite">Экспорт .sqlite</button>
+    <label class="btn btn--ghost" title="Загрузить файл базы данных .sqlite">
+      Импорт .sqlite
+      <input type="file" id="fileImport" accept=".sqlite,.db,.sqlite3" hidden>
+    </label>
+    <button id="btnAdd" class="btn btn--primary">+ Добавить оборудование</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <section class="stats" id="stats" aria-label="Сводка"></section>
+
+  <section class="toolbar">
+    <div class="search">
+      <span class="search__icon">⌕</span>
+      <input type="search" id="searchInput" placeholder="Поиск: название, инв. номер, серийный номер, ответственный, место...">
+    </div>
+    <select id="filterCategory">
+      <option value="">Все категории</option>
+    </select>
+    <select id="filterStatus">
+      <option value="">Все статусы</option>
+    </select>
+  </section>
+
+  <section class="table-wrap">
+    <table id="table">
+      <thead>
+        <tr>
+          <th data-sort="name">Наименование</th>
+          <th data-sort="category">Категория</th>
+          <th data-sort="inv_number">Инв. номер</th>
+          <th data-sort="serial_number">Серийный номер</th>
+          <th data-sort="location">Местоположение</th>
+          <th data-sort="responsible">Ответственный</th>
+          <th data-sort="status">Статус</th>
+          <th data-sort="purchase_date">Дата покупки</th>
+          <th class="col-actions">Действия</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+      </tbody>
+    </table>
+    <div id="emptyState" class="empty-state" hidden>
+      <p>Ничего не найдено.</p>
+      <span>Измените условия поиска или добавьте новое оборудование.</span>
+    </div>
+  </section>
+</main>
+
+<!-- Modal: add/edit -->
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal__header">
+      <h2 id="modalTitle">Добавить оборудование</h2>
+      <button class="modal__close" id="modalClose" aria-label="Закрыть">×</button>
+    </div>
+    <form id="equipmentForm" class="modal__body">
+      <input type="hidden" id="fieldId">
+
+      <div class="field">
+        <label for="fieldName">Наименование *</label>
+        <input type="text" id="fieldName" required placeholder="Напр. Ноутбук Dell Latitude 5540">
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fieldCategory">Категория</label>
+          <select id="fieldCategory">
+            <option>Компьютер</option>
+            <option>Ноутбук</option>
+            <option>Монитор</option>
+            <option>Принтер / МФУ</option>
+            <option>Сервер</option>
+            <option>Сетевое оборудование</option>
+            <option>Периферия</option>
+            <option>Мобильное устройство</option>
+            <option>Другое</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fieldStatus">Статус</label>
+          <select id="fieldStatus">
+            <option>В эксплуатации</option>
+            <option>На складе</option>
+            <option>В ремонте</option>
+            <option>Списано</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fieldInvNumber">Инвентарный номер</label>
+          <input type="text" id="fieldInvNumber" placeholder="Напр. INV-00123">
+        </div>
+        <div class="field">
+          <label for="fieldSerialNumber">Серийный номер</label>
+          <input type="text" id="fieldSerialNumber" placeholder="Напр. SN-9F82K">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="fieldLocation">Местоположение</label>
+          <input type="text" id="fieldLocation" placeholder="Напр. Каб. 305, 3 этаж">
+        </div>
+        <div class="field">
+          <label for="fieldResponsible">Ответственный</label>
+          <input type="text" id="fieldResponsible" placeholder="ФИО сотрудника">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fieldPurchaseDate">Дата покупки</label>
+        <input type="date" id="fieldPurchaseDate">
+      </div>
+
+      <div class="field">
+        <label for="fieldNotes">Примечания</label>
+        <textarea id="fieldNotes" rows="3" placeholder="Дополнительная информация..."></textarea>
+      </div>
+
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" id="btnCancel">Отмена</button>
+        <button type="submit" class="btn btn--primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: delete confirm -->
+<div class="modal-backdrop" id="deleteBackdrop" hidden>
+  <div class="modal modal--small" role="dialog" aria-modal="true">
+    <div class="modal__header">
+      <h2>Удалить оборудование?</h2>
+    </div>
+    <div class="modal__body">
+      <p id="deleteText" class="delete-text"></p>
+    </div>
+    <div class="modal__footer">
+      <button class="btn btn--ghost" id="deleteCancel">Отмена</button>
+      <button class="btn btn--danger" id="deleteConfirm">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
